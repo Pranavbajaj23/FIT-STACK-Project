@@ -127,7 +127,9 @@ app.post('/api/analyze', upload.array('images', 5), async (req, res) => {
 
         const fitStmt = db.prepare('INSERT INTO fits (id, analysis_id, title, vibe, pieces, note, accent) VALUES (?, ?, ?, ?, ?, ?, ?)')
         for (const fit of analysis.fits) {
-            fitStmt.run(randomUUID(), analysisId, fit.title, fit.vibe, JSON.stringify(fit.pieces), fit.note, fit.accent)
+            const fitId = randomUUID()
+            fit.id = fitId
+            fitStmt.run(fitId, analysisId, fit.title, fit.vibe, JSON.stringify(fit.pieces), fit.note, fit.accent)
         }
     }
 

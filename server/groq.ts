@@ -38,8 +38,16 @@ function isAccent(s: string): s is FitRecommendation['accent'] {
 }
 
 function parseFitsJson(content: string): WardrobeAnalysis {
-  const trimmed = content.trim()
-  const json = JSON.parse(trimmed) as { fits?: unknown, taste?: unknown, addons?: unknown }
+  let trimmed = content.trim()
+  if (trimmed.startsWith('```')) {
+    trimmed = trimmed.replace(/^```[a-z]*\s*/i, '').replace(/\s*```$/i, '').trim()
+  }
+  let json: any = {}
+  try {
+    json = JSON.parse(trimmed)
+  } catch (e) {
+    throw new Error('Failed to parse JSON from AI: ' + trimmed.substring(0, 50))
+  }
   if (!json || typeof json !== 'object' || !Array.isArray(json.fits)) {
     throw new Error('Model returned JSON without a "fits" array')
   }

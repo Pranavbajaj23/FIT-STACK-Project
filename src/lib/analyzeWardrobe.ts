@@ -8,13 +8,16 @@ export function isMockMode(): boolean {
 }
 
 /** POST multipart field `images` to `/api/analyze`. In dev, Vite proxies `/api` to the Express server. */
-export async function analyzeWardrobe(items: WardrobeItem[]): Promise<WardrobeAnalysis> {
+export async function analyzeWardrobe(items: WardrobeItem[], gender: string = 'any', userId: string = ''): Promise<WardrobeAnalysis> {
   if (isMockMode()) {
     const fits = await mockAnalyzeWardrobe(items.length)
     return { fits, taste: "Experimental Y2K Streetwear", addons: ["Chunky platform boots"], colorPalette: ["#1c1c1e", "#2c2c2e"] }
   }
 
   const fd = new FormData()
+  fd.append('gender', gender)
+  if (userId) fd.append('userId', userId)
+
   for (const item of items.slice(0, 5)) {
     fd.append('images', item.file)
   }

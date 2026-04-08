@@ -3,13 +3,14 @@ import { randomUUID } from 'node:crypto'
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
 const TEXT_MODEL = 'llama-3.3-70b-versatile'
 
-const SEARCH_PROMPT = (query: string) => `You are a fashion expert and personal stylist.
+const SEARCH_PROMPT = (query: string, gender: string) => `You are a fashion expert and personal stylist.
 The user is searching a fashion wardrobe app for: "${query}"
+The user's gender context / clothing preference is: "${gender}". Make sure all items strictly align with this gender's clothing section and styling on Ajio.
 
 Return exactly 6 fashion items that are highly relevant to this search.
 Each item should be something you can realistically buy on Luxe Ajio (an Indian fashion e-commerce site).
 Make the items specific and varied — different categories, price points, and styling options.
-The "searchKeyword" must be a short, highly searchable phrase that works as a product search on Ajio (e.g. "Oversized beige linen shirt", "Chunky white sneakers").
+IMPORTANT: The "searchKeyword" must be a broad, simple, and highly searchable phrase that works as a retail product search (e.g. "oversized linen shirt", "white sneakers", "cargo pants"). DO NOT make it overly hyper-specific (e.g. avoid "Ripped knee light blue jeans", just use "ripped jeans"). Highly specific strings often return 0 results on retail websites.
 
 Respond with ONLY valid JSON (no markdown) in this exact shape:
 {
@@ -58,6 +59,7 @@ function parseSearchJson(content: string): SearchResultItem[] {
 export async function searchFashionWithGroq(
   query: string,
   apiKey: string,
+  gender: string
 ): Promise<SearchResultItem[]> {
   const res = await fetch(GROQ_URL, {
     method: 'POST',
@@ -67,7 +69,7 @@ export async function searchFashionWithGroq(
     },
     body: JSON.stringify({
       model: TEXT_MODEL,
-      messages: [{ role: 'user', content: SEARCH_PROMPT(query) }],
+      messages: [{ role: 'user', content: SEARCH_PROMPT(query, gender) }],
       temperature: 0.7,
       max_completion_tokens: 1024,
       response_format: { type: 'json_object' },

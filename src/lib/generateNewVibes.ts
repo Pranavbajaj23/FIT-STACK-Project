@@ -6,7 +6,7 @@ function newId() {
   return crypto.randomUUID()
 }
 
-export async function generateNewVibes(): Promise<GeneratedFit[]> {
+export async function generateNewVibes(gender: string = 'any'): Promise<GeneratedFit[]> {
   try {
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
@@ -18,7 +18,7 @@ export async function generateNewVibes(): Promise<GeneratedFit[]> {
         model: "llama3-8b-8192",
         messages: [{
           role: "user",
-          content: "Generate 3 extremely fresh, modern Gen-Z style outfit recommendations. E.g., Opium Core, Y2K Cyber, Gorpcore, Blockette, Acubi. Return a JSON object with a single key 'fits' containing a list of exactly 3 objects. Each object must have: 'title' (short name of outfit), 'vibe' (2-3 word vibe), and 'prompt' (a very detailed prompt for DALL-E 3 to produce a realistic, full-body high-fashion portrait of a diverse young model wearing this exact outfit in a matching cool environment)."
+          content: `Generate 3 extremely fresh, modern Gen-Z style outfit recommendations tailored specifically for a ${gender} fashion context. E.g., Opium Core, Y2K Cyber, Gorpcore, Blockette, Acubi. Return a JSON object with a single key 'fits' containing a list of exactly 3 objects. Each object must have: 'title' (short name of outfit), 'vibe' (2-3 word vibe), and 'prompt' (a very detailed prompt for DALL-E 3 to produce a realistic, full-body high-fashion portrait of a diverse young ${gender} model wearing this exact outfit in a matching cool environment).`
         }],
         temperature: 0.9,
         response_format: { type: "json_object" }

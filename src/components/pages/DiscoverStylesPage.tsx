@@ -71,11 +71,10 @@ export default function DiscoverStylesPage({ dark, onBack }: Props) {
       <button
         type="button"
         onClick={onBack}
-        className={`mb-6 self-start flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
-          dark
+        className={`mb-6 self-start flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${dark
             ? 'bg-[#1c1c26] border border-white/[0.08] text-[#9ca3af] hover:text-[#f0f0f5] hover:border-white/20'
             : 'bg-white border border-black/[0.07] text-[#6b7280] hover:text-[#1a1a2e] hover:border-black/[0.14]'
-        }`}
+          }`}
         style={{
           boxShadow: dark
             ? '0 1px 4px rgba(0,0,0,0.35)'
@@ -83,7 +82,7 @@ export default function DiscoverStylesPage({ dark, onBack }: Props) {
         }}
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M19 12H5M12 5l-7 7 7 7"/>
+          <path d="M19 12H5M12 5l-7 7 7 7" />
         </svg>
         Back
       </button>

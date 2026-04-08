@@ -11,12 +11,12 @@ const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
 const VISION_MODEL = 'meta-llama/llama-4-scout-17b-16e-instruct'
 const MAX_IMAGES = 5
 
-const JSON_INSTRUCTION = `You are a fashion stylist. The user uploaded photos of their actual wardrobe and outfits.
+const JSON_INSTRUCTION = (gender: string) => `You are a fashion stylist. The user uploaded photos of their actual wardrobe and outfits. The user's gender identity/expression is: "${gender}". Ensure all your assessments and keyword recommendations strictly suit this gender's styling and clothing context!
 Study the images: colours, silhouettes, formality, recurring pieces, gaps.
 Determine their overarching fashion "taste" (a 1-2 sentence description of their core aesthetic).
 Based strictly on their taste, suggest exactly 3 highly searchable fashion "addons" (keywords for Luxe Ajio) that they don't seem to have but would elevate their wardrobe.
 Also, define a "colorPalette" array of exactly 2 hex codes (e.g. ["#ff0055", "#00eeff"]) that perfectly encapsulates the specific aesthetic vibe of their clothing style. Use vibrant and highly contrasting colors so the linear gradient visibly glows!
-Also, suggest exactly 3 outfit ideas that reuse what they already show or stay consistent with their style. For the "pieces", provide specific and highly searchable fashion item keywords that would yield great results on Luxe Ajio (e.g., "Oversized black hoodie", "Distressed denim jacket", "Chunky sneakers").
+Also, suggest exactly 3 outfit ideas that reuse what they already show or stay consistent with their style. For the "pieces" arrays and "addons" array, provide broad, simple fashion item keywords that would yield great results on Luxe Ajio (e.g., "oversized hoodie", "denim jacket", "chunky sneakers"). DO NOT make them hyper-specific (e.g. avoid "Distressed knee light blue slim jeans", just use "distressed jeans"). Broad search keywords map much better to real retail stores.
 
 Respond with ONLY valid JSON (no markdown) in this exact shape:
 {"taste":"string","addons":["keyword","keyword","keyword"],"colorPalette":["#hex","#hex"],"fits":[{"title":"string","vibe":"short mood label","pieces":["keyword","keyword","keyword"],"note":"one concrete styling sentence","accent":"lime"}]}
@@ -38,14 +38,22 @@ function isAccent(s: string): s is FitRecommendation['accent'] {
 }
 
 function parseFitsJson(content: string): WardrobeAnalysis {
-  const trimmed = content.trim()
-  const json = JSON.parse(trimmed) as { fits?: unknown, taste?: unknown, addons?: unknown }
+  let trimmed = content.trim()
+  if (trimmed.startsWith('```')) {
+    trimmed = trimmed.replace(/^```[a-z]*\s*/i, '').replace(/\s*```$/i, '').trim()
+  }
+  let json: any = {}
+  try {
+    json = JSON.parse(trimmed)
+  } catch (e: any) {
+    throw new Error('Failed to parse JSON from AI: ' + trimmed.substring(0, 50))
+  }
   if (!json || typeof json !== 'object' || !Array.isArray(json.fits)) {
     throw new Error('Model returned JSON without a "fits" array')
   }
   
   const taste = typeof json.taste === 'string' ? json.taste : 'A unique personal style.'
-  const addons = Array.isArray(json.addons) ? json.addons.filter((s): s is string => typeof s === 'string') : []
+  const addons = Array.isArray(json.addons) ? json.addons.filter((s: unknown): s is string => typeof s === 'string') : []
   
   const colorPalette = Array.isArray((json as any).colorPalette) && (json as any).colorPalette.length >= 2 
     ? [String((json as any).colorPalette[0]), String((json as any).colorPalette[1])] as [string, string]
@@ -78,12 +86,13 @@ function parseFitsJson(content: string): WardrobeAnalysis {
 export async function analyzeImagesWithGroq(
   files: UploadedImage[],
   apiKey: string,
+  gender: string
 ): Promise<WardrobeAnalysis> {
   const batch = files.slice(0, MAX_IMAGES)
   const content: Array<
     | { type: 'text'; text: string }
     | { type: 'image_url'; image_url: { url: string } }
-  > = [{ type: 'text', text: JSON_INSTRUCTION }]
+  > = [{ type: 'text', text: JSON_INSTRUCTION(gender) }]
 
   for (const file of batch) {
     const url = fileToDataUrl(file)

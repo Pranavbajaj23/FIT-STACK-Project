@@ -8,6 +8,8 @@ import HomePage from './components/pages/HomePage'
 import SearchPage from './components/pages/SearchPage'
 import ProfilePage from './components/pages/ProfilePage'
 import DiscoverStylesPage from './components/pages/DiscoverStylesPage'
+import AuthOverlay from './components/AuthOverlay'
+import { load, save, K_AUTHED, K_NAME, K_EMAIL, K_HANDLE, K_GENDER, K_ID } from './lib/authStore'
 
 type NavTab = 'home' | 'search' | 'analyse' | 'you' | 'discover'
 
@@ -70,6 +72,7 @@ function AnalyseTab({ dark }: { dark: boolean }) {
   const [resultTab, setResultTab] = useState<'existing' | 'new'>('existing')
   const [newFits, setNewFits] = useState<GeneratedFit[] | null>(null)
   const [loadingNewFits, setLoadingNewFits] = useState(false)
+  const [savedFitIds, setSavedFitIds] = useState<Set<string>>(new Set())
 
   const text      = dark ? 'text-[#f0f0f5]'  : 'text-[#1a1a2e]'
   const textMuted = dark ? 'text-[#9ca3af]'  : 'text-[#6b7280]'
@@ -79,6 +82,13 @@ function AnalyseTab({ dark }: { dark: boolean }) {
   const tabBarBg  = dark ? 'bg-[#1c1c26] border border-white/[0.08]' : 'bg-[#f3f4f6] border border-black/[0.06]'
   const tabActive = dark ? 'bg-[#2a2a38] text-[#f0f0f5]' : 'bg-white text-[#1a1a2e]'
   const tabInact  = dark ? `${textMuted} hover:text-[#f0f0f5]` : `${textMuted} hover:text-[#1a1a2e]`
+
+  const genderLower = (load(K_GENDER) || '').toLowerCase()
+  const searchSuffix = (genderLower === 'male' || genderLower === 'men') 
+    ? ' for men' 
+    : (genderLower === 'female' || genderLower === 'women') 
+      ? ' for women' 
+      : ''
 
   const addFiles = useCallback((fileList: FileList | null) => {
     if (!fileList?.length) return
@@ -108,7 +118,9 @@ function AnalyseTab({ dark }: { dark: boolean }) {
     if (items.length === 0) { setError('Please add at least one photo first.'); return }
     setLoading(true); setError(null)
     try {
-      const result = await analyzeWardrobe(items)
+      const g = load(K_GENDER) || 'any'
+      const uid = load(K_ID)
+      const result = await analyzeWardrobe(items, g, uid)
       setAnalysis(result); setFits(result.fits)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'An error occurred. Please try again.')
@@ -117,9 +129,24 @@ function AnalyseTab({ dark }: { dark: boolean }) {
 
   const handleGenerateVibes = async () => {
     setLoadingNewFits(true)
-    try { setNewFits(await generateNewVibes()) }
+    try {
+      const g = load(K_GENDER) || 'any'
+      setNewFits(await generateNewVibes(g)) 
+    }
     catch (e) { console.error(e) }
     finally { setLoadingNewFits(false) }
+  }
+
+  const handleSaveFit = async (id: string, e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    try {
+      const API = import.meta.env.DEV ? 'http://localhost:8787' : ''
+      const res = await fetch(`${API}/api/fits/${id}/save`, { method: 'POST' })
+      if (res.ok) setSavedFitIds(prev => new Set([...prev, id]))
+    } catch (err) {
+      console.error('Failed to save fit', err)
+    }
   }
 
   return (
@@ -240,14 +267,21 @@ function AnalyseTab({ dark }: { dark: boolean }) {
                       <h3 className={`font-semibold text-[18px] ${text}`}>{fit.title}</h3>
                       <p className={`text-[14px] mt-0.5 ${textMuted}`}>{fit.vibe}</p>
                     </div>
-                    <span className={`rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-widest ${accentBadge[fit.accent]}`}>
-                      Curated
-                    </span>
+                    <button 
+                      onClick={(e) => handleSaveFit(fit.id, e)}
+                      disabled={savedFitIds.has(fit.id)}
+                      className={`rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-widest transition-colors ${
+                        savedFitIds.has(fit.id) 
+                          ? 'bg-[#818cf8] border-[#818cf8] text-white opacity-90 cursor-default' 
+                          : ('hover:bg-[#818cf8]/10 hover:border-[#818cf8]/50 ' + accentBadge[fit.accent])
+                      }`}>
+                      {savedFitIds.has(fit.id) ? 'Saved ♥' : 'Save Fit ♡'}
+                    </button>
                   </div>
                   <ul className="mb-4 flex flex-col gap-1.5">
                     {fit.pieces.map((p) => (
                       <li key={p}>
-                        <a href={`https://luxe.ajio.com/search/?text=${encodeURIComponent(p)}`}
+                        <a href={`https://luxe.ajio.com/search/?text=${encodeURIComponent(p + searchSuffix)}`}
                           target="_blank" rel="noopener noreferrer"
                           className={`${accent} ${accentHov} hover:underline text-[15px] underline-offset-4 transition-colors duration-150`}>
                           {p} ↗
@@ -303,6 +337,14 @@ function AnalyseTab({ dark }: { dark: boolean }) {
 export default function App() {
   const [dark, setDark] = useDarkMode()
   const [navTab, setNavTab] = useState<NavTab>('home')
+  const [authed, setAuthed] = useState(() => load(K_AUTHED) === 'true' && !!load(K_ID))
+
+  const handleAuth = (n: string, e: string, h: string, g: string, id: string) => {
+    save(K_NAME, n); save(K_EMAIL, e); save(K_HANDLE, h); save(K_AUTHED, 'true')
+    save(K_ID, id)
+    if (g) save(K_GENDER, g)
+    setAuthed(true)
+  }
 
   // Track mouse for interactive dot grid
   useEffect(() => {
@@ -366,12 +408,22 @@ export default function App() {
         {navTab === 'home'     && <HomePage    dark={dark} onDiscoverStyles={() => setNavTab('discover')} />}
         {navTab === 'search'   && <SearchPage  dark={dark} />}
         {navTab === 'analyse'  && <AnalyseTab  dark={dark} />}
-        {navTab === 'you'      && <ProfilePage dark={dark} />}
+        {navTab === 'you'      && <ProfilePage dark={dark} onSignOut={() => setAuthed(false)} />}
         {navTab === 'discover' && <DiscoverStylesPage dark={dark} onBack={() => setNavTab('home')} />}
       </div>
 
       {/* Bottom navigation */}
       <BottomNav active={navTab} onChange={setNavTab} dark={dark} />
+      
+      {/* App Blur Overlay if not authed */}
+      {!authed && (
+        <div className="fixed inset-0 z-40 backdrop-blur-md bg-black/10 dark:bg-white-[0.02]" aria-hidden />
+      )}
+
+      {/* Auth Modal Overlay */}
+      {!authed && (
+        <AuthOverlay dark={dark} onAuth={handleAuth} />
+      )}
     </div>
   )
 }

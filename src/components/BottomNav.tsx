@@ -1,3 +1,4 @@
+import React from 'react'
 type Tab = 'home' | 'search' | 'analyse' | 'you' | 'discover'
 
 interface BottomNavProps {

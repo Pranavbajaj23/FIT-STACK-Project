@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { searchFashion, type SearchResultItem } from '../../lib/searchFashion'
+import { load, K_GENDER } from '../../lib/authStore'
 
 interface Props { dark: boolean }
 
@@ -53,6 +54,12 @@ export default function SearchPage({ dark }: Props) {
     ? 'bg-[#1c1c26] border-white/[0.08] text-[#f0f0f5] placeholder:text-[#6b7280]'
     : 'bg-[#f3f4f6] border-black/[0.06] text-[#1a1a2e] placeholder:text-[#9ca3af]'
 
+  const genderLower = (load(K_GENDER) || '').toLowerCase()
+  const searchSuffix = (genderLower === 'male' || genderLower === 'men') 
+    ? ' for men' 
+    : (genderLower === 'female' || genderLower === 'women') 
+      ? ' for women' 
+      : ''
   const runSearch = useCallback(async (q: string) => {
     const trimmed = q.trim()
     if (!trimmed || trimmed === lastQuery) return
@@ -60,7 +67,8 @@ export default function SearchPage({ dark }: Props) {
     setError(null)
     setLastQuery(trimmed)
     try {
-      const items = await searchFashion(trimmed)
+      const g = load(K_GENDER) || 'any'
+      const items = await searchFashion(trimmed, g)
       setResults(items)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Search failed. Please try again.')
@@ -214,7 +222,7 @@ export default function SearchPage({ dark }: Props) {
             {results.map((item) => (
               <li key={item.id}>
                 <a
-                  href={`https://luxe.ajio.com/search/?text=${encodeURIComponent(item.searchKeyword)}`}
+                  href={`https://luxe.ajio.com/search/?text=${encodeURIComponent(item.searchKeyword + searchSuffix)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={`apple-card group flex items-center gap-4 p-4 border ${cardBg} no-underline block`}

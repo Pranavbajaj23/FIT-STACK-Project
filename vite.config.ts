@@ -6,11 +6,18 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
+    watch: {
+      ignored: ['**/uploads/**', '**/database.sqlite*']
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:8787',
         changeOrigin: true,
       },
+      '/uploads': {
+        target: 'http://localhost:8787',
+        changeOrigin: true,
+      }
     },
   },
   preview: {

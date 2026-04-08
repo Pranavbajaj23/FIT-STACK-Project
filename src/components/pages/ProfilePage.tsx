@@ -75,13 +75,21 @@ export default function ProfilePage({ dark, onSignOut }: Props) {
   const accent    = dark ? '#818cf8' : '#4f46e5'
   const cardBg    = dark ? 'bg-[#1c1c26] border-white/[0.08]' : 'bg-white border-black/[0.07]'
   const divider   = dark ? 'border-white/[0.06]' : 'border-black/[0.05]'
+  const accentCard = dark ? 'bg-indigo-500/10 border-indigo-500/20' : 'bg-indigo-50 border-indigo-100'
+
   const inputCls  = `rounded-xl border px-3 py-1.5 text-[15px] font-medium outline-none transition-all duration-150 ${
     dark
       ? 'bg-[#2a2a38] border-white/[0.1] text-[#f0f0f5] focus:border-[#818cf8]/60'
       : 'bg-[#f5f5ff] border-[#4f46e5]/20 text-[#1a1a2e] focus:border-[#4f46e5]/40'
   }`
 
-  const stats    = [{ label: 'Pieces', value: '—' }, { label: 'Analyses', value: '—' }, { label: 'Fits', value: '—' }]
+  const genderLower = (gender || '').toLowerCase()
+  const searchSuffix = (genderLower === 'male' || genderLower === 'men') 
+    ? ' for men' 
+    : (genderLower === 'female' || genderLower === 'women') 
+      ? ' for women' 
+      : ''
+
   const menuItems = [{ icon: '🎨', label: 'My Style Profile' }, { icon: '🛍️', label: 'Saved Looks' }, { icon: '🔔', label: 'Notifications' }, { icon: '⚙️', label: 'Settings' }]
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -312,16 +320,30 @@ export default function ProfilePage({ dark, onSignOut }: Props) {
                   <p className={`text-[14px] mb-3 leading-relaxed ${textMuted}`}>
                     {fit.note}
                   </p>
+                  {/* Tastes */}
+                  {fit.taste && (
+                    <div className={`mb-3 p-3 rounded-lg ${accentCard}`}>
+                      <p className={`text-[13px] font-medium ${text} opacity-90`}>
+                        <span className="opacity-50 uppercase tracking-widest text-[10px] block mb-1">Aesthetic Profile</span>
+                        {fit.taste}
+                      </p>
+                    </div>
+                  )}
                   {fit.pieces && fit.pieces.length > 0 && (
-                    <ul className="flex flex-wrap gap-2">
+                    <ul className="flex flex-col gap-1.5 mt-2">
                       {fit.pieces.map((p: string, idx: number) => (
-                        <li key={idx} className={`px-2.5 py-1 text-[12px] rounded-md ${dark ? 'bg-[#2a2a38] text-[#d1d5db]' : 'bg-[#f3f4f6] text-[#4b5563]'}`}>
-                          {p}
+                        <li key={idx}>
+                          <a href={`https://luxe.ajio.com/search/?text=${encodeURIComponent(p + searchSuffix)}`}
+                             target="_blank" rel="noopener noreferrer"
+                             style={{ color: fit.accent === 'lime' ? '#65a30d' : fit.accent === 'hot' ? '#e11d48' : '#0284c7' }}
+                             className={`hover:underline text-[13px] underline-offset-4 transition-colors duration-150`}>
+                            {p} ↗
+                          </a>
                         </li>
                       ))}
                     </ul>
                   )}
-                  <p className="mt-3 text-[10px] uppercase opacity-40 font-mono tracking-widest text-right">
+                  <p className="mt-4 text-[10px] uppercase opacity-40 font-mono tracking-widest text-right">
                     {new Date(fit.created_at).toLocaleDateString()}
                   </p>
                </div>

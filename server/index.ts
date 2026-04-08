@@ -143,7 +143,7 @@ app.post('/api/analyze', upload.array('images', 5), async (req, res) => {
 app.get('/api/profile/fits/:userId', (req, res) => {
   try {
     const stmt = db.prepare(`
-      SELECT f.id, f.title, f.vibe, f.pieces, f.note, f.accent, f.created_at
+      SELECT f.id, f.title, f.vibe, f.pieces, f.note, f.accent, f.created_at, a.taste, a.addons
       FROM fits f
       JOIN analyses a ON f.analysis_id = a.id
       WHERE a.user_id = ? AND f.is_saved = 1
@@ -152,7 +152,8 @@ app.get('/api/profile/fits/:userId', (req, res) => {
     const rows = stmt.all(req.params.userId)
     const fits = rows.map((r: any) => ({
        ...r,
-       pieces: JSON.parse(r.pieces || '[]')
+       pieces: JSON.parse(r.pieces || '[]'),
+       addons: JSON.parse(r.addons || '[]')
     }))
     res.json(fits)
   } catch (e: any) {
